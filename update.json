@@ -1,0 +1,12 @@
+{
+  "name": "tigr-hmac",
+  "description": "HMAC, HKDF and PBKDF2 message authentication and key derivation for Tigr.",
+  "latest": "",
+  "versions": {},
+  "imports": [
+    "hmac",
+    "hkdf",
+    "pbkdf2"
+  ],
+  "verified_targets": []
+}
