@@ -1,0 +1,47 @@
+﻿# HKDF (RFC 5869): extract-and-expand key derivation over HMAC.
+#
+#   from hkdf import hkdf, hkdf_extract, hkdf_expand
+#   okm = hkdf("sha256", salt, ikm, info, 42)
+
+from hmac import Hmac
+from sha2 import new_hasher
+
+def hkdf_extract(hash_name: str, salt: list[int], ikm: list[int]) -> list[int]:
+    # PRK = HMAC(salt, IKM). An empty salt means HashLen zero bytes (RFC 5869 2.2).
+    key: list[int] = []
+    for b in salt:
+        key.append(b)
+    if len(key) == 0:
+        n = new_hasher(hash_name).digest_size
+        i = 0
+        while i < n:
+            key.append(0)
+            i = i + 1
+    return Hmac(hash_name, key).mac(ikm)
+
+def hkdf_expand(hash_name: str, prk: list[int], info: list[int], length: int) -> list[int]:
+    # OKM of `length` bytes. length must be 0 .. 255 * HashLen, else ValueError.
+    hlen = new_hasher(hash_name).digest_size
+    if length < 0 or length > 255 * hlen:
+        raise ValueError("hkdf: output length too large")
+    mac = Hmac(hash_name, prk)
+    okm: list[int] = []
+    t: list[int] = []
+    counter = 1
+    while len(okm) < length:
+        msg: list[int] = []
+        for b in t:
+            msg.append(b)
+        for b in info:
+            msg.append(b)
+        msg.append(counter)
+        t = mac.mac(msg)
+        for b in t:
+            if len(okm) < length:
+                okm.append(b)
+        counter = counter + 1
+    return okm
+
+def hkdf(hash_name: str, salt: list[int], ikm: list[int], info: list[int], length: int) -> list[int]:
+    prk = hkdf_extract(hash_name, salt, ikm)
+    return hkdf_expand(hash_name, prk, info, length)

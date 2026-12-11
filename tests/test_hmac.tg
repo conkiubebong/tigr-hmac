@@ -1,0 +1,90 @@
+# HMAC, HKDF and PBKDF2 tests: RFC 4231, RFC 5869, PBKDF2-HMAC-SHA256 known answers,
+# 1416 differential vectors made by Go and re-checked by RustCrypto.
+# Run from the repository root with tigr-sha256 checked out beside it:
+#   daomai run --path . --path tests --path ../tigr-sha256 tests/test_hmac.tg
+from support import Checker, unhex, tohex, ascii_bytes, repeat_byte, read_lines
+from hmac import Hmac, hmac, hmac_sha256, hmac_sha512, hmac_verify
+from hkdf import hkdf, hkdf_extract, hkdf_expand
+from pbkdf2 import pbkdf2_hmac
+
+c = Checker()
+
+# RFC 4231
+c.eq("4231 tc1 sha256", tohex(hmac_sha256(repeat_byte(11, 20), ascii_bytes("Hi There"))), "b0344c61d8db38535ca8afceaf0bf12b881dc200c9833da726e9376c2e32cff7")
+c.eq("4231 tc1 sha512", tohex(hmac_sha512(repeat_byte(11, 20), ascii_bytes("Hi There"))), "87aa7cdea5ef619d4ff0b4241a1d6cb02379f4e2ce4ec2787ad0b30545e17cdedaa833b7d6b8a702038b274eaea3f4e4be9d914eeb61f1702e696c203a126854")
+c.eq("4231 tc2 sha256", tohex(hmac_sha256(ascii_bytes("Jefe"), ascii_bytes("what do ya want for nothing?"))), "5bdcc146bf60754e6a042426089575c75a003f089d2739839dec58b964ec3843")
+c.eq("4231 tc2 sha512", tohex(hmac_sha512(ascii_bytes("Jefe"), ascii_bytes("what do ya want for nothing?"))), "164b7a7bfcf819e2e395fbe73b56e0a387bd64222e831fd610270cd7ea2505549758bf75c05a994a6d034f65f8f0e6fdcaeab1a34d4a6b4b636e070a38bce737")
+c.eq("4231 tc3 sha256", tohex(hmac_sha256(repeat_byte(170, 20), repeat_byte(221, 50))), "773ea91e36800e46854db8ebd09181a72959098b3ef8c122d9635514ced565fe")
+c.eq("4231 tc6 sha256", tohex(hmac_sha256(repeat_byte(170, 131), ascii_bytes("Test Using Larger Than Block-Size Key - Hash Key First"))), "60e431591ee0b67f0d8a26aacbf5b77f8e0bc6213728c5140546040f0ee37f54")
+c.eq("4231 tc7 sha256", tohex(hmac_sha256(repeat_byte(170, 131), ascii_bytes("This is a test using a larger than block-size key and a larger than block-size data. The key needs to be hashed before being used by the HMAC algorithm."))), "9b09ffa71b942fcb27635fbcd5b0e944bfdc63644f0713938a7f51535c3a35e2")
+
+# Streaming equals one-shot; digest keeps state; verify is exact.
+key = ascii_bytes("secret key")
+msg = ascii_bytes("The quick brown fox jumps over the lazy dog")
+m = Hmac("sha256", key)
+m.update(msg[0:10])
+m.update(msg[10:])
+want = tohex(hmac_sha256(key, msg))
+c.eq("stream", tohex(m.digest()), want)
+c.eq("digest twice", tohex(m.digest()), want)
+c.eq("known fox", tohex(hmac_sha256(ascii_bytes("key"), msg)), "f7bc83f430538424b13298e6aa6fb143ef4d59a14946175997479dbc2d1a3cd8")
+c.check("verify ok", m.verify(hmac_sha256(key, msg)))
+bad = hmac_sha256(key, msg)
+bad[31] = bad[31] ^ 1
+c.check("verify bad", not m.verify(bad))
+c.check("verify short", not m.verify([1, 2, 3]))
+c.check("hmac_verify", hmac_verify("sha256", key, msg, hmac_sha256(key, msg)))
+m.reset()
+c.eq("reset", tohex(m.digest()), tohex(hmac_sha256(key, [])))
+c.check("sizes", Hmac("sha512", key).digest_size == 64 and Hmac("sha512", key).block_size == 128)
+
+# RFC 5869 appendix A
+ikm1 = repeat_byte(11, 22)
+salt1 = unhex("000102030405060708090a0b0c")
+info1 = unhex("f0f1f2f3f4f5f6f7f8f9")
+c.eq("5869 A.1 prk", tohex(hkdf_extract("sha256", salt1, ikm1)), "077709362c2e32df0ddc3f0dc47bba6390b6c73bb50f9c3122ec844ad7c2b3e5")
+c.eq("5869 A.1 okm", tohex(hkdf("sha256", salt1, ikm1, info1, 42)), "3cb25f25faacd57a90434f64d0362f2a2d2d0a90cf1a5a4c5db02d56ecc4c5bf34007208d5b887185865")
+c.eq("5869 A.3 okm", tohex(hkdf("sha256", [], ikm1, [], 42)), "8da4e775a563c18f715f802a063c5a31b8a11f5c5ee1879ec3454e5f3c738d2d9d201395faa4b61a96c8")
+raised = False
+try:
+    hkdf_expand("sha256", repeat_byte(1, 32), [], 255 * 32 + 1)
+except ValueError:
+    raised = True
+c.check("hkdf too long raises", raised)
+c.check("hkdf max length ok", len(hkdf_expand("sha256", repeat_byte(1, 32), [], 255 * 32)) == 8160)
+c.check("hkdf zero length", len(hkdf_expand("sha256", repeat_byte(1, 32), [], 0)) == 0)
+
+# PBKDF2-HMAC-SHA256
+pw = ascii_bytes("password")
+sl = ascii_bytes("salt")
+c.eq("pbkdf2 c=1", tohex(pbkdf2_hmac("sha256", pw, sl, 1, 32)), "120fb6cffcf8b32c43e7225256c4f837a86548c92ccc35480805987cb70be17b")
+c.eq("pbkdf2 c=2", tohex(pbkdf2_hmac("sha256", pw, sl, 2, 32)), "ae4d0c95af6b46d32d0adff928f06dd02a303f8ef3c251dfd6e2d85a95474c43")
+c.eq("pbkdf2 c=4096", tohex(pbkdf2_hmac("sha256", pw, sl, 4096, 32)), "c5e478d59288c841aa530db6845c4c8d962893a001ce4e11a4963873aa98134a")
+raised = False
+try:
+    pbkdf2_hmac("sha256", pw, sl, 0, 32)
+except ValueError:
+    raised = True
+c.check("pbkdf2 zero iterations raises", raised)
+
+# Differential vectors (Go crypto/*, checked by RustCrypto hmac/hkdf/pbkdf2).
+n = 0
+for line in read_lines("tests/vectors/mac_kdf.txt"):
+    f = line.split("\t")
+    got = ""
+    want = ""
+    if f[0] == "hmac":
+        got = tohex(hmac(f[1], unhex(f[2]), unhex(f[3])))
+        want = f[4]
+    if f[0] == "hkdf":
+        got = tohex(hkdf(f[1], unhex(f[2]), unhex(f[3]), unhex(f[4]), int(f[5])))
+        want = f[6]
+    if f[0] == "pbkdf2":
+        got = tohex(pbkdf2_hmac(f[1], unhex(f[2]), unhex(f[3]), int(f[4]), int(f[5])))
+        want = f[6]
+    c.check("vector " + f[0] + " " + f[1] + " line " + str(n), got == want)
+    n = n + 1
+print("differential vectors: " + str(n))
+
+import sys
+sys.exit(c.finish())

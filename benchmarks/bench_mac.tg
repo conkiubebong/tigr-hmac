@@ -1,0 +1,39 @@
+﻿# Throughput of HMAC-SHA256/512 and PBKDF2-HMAC-SHA256.
+#   daomai build benchmarks/bench_mac.tg --path . --path ../tigr-sha256 --release -o bench.exe
+import time
+from hmac import Hmac
+from pbkdf2 import pbkdf2_hmac
+
+def main() -> None:
+    n = 1024 * 1024
+    data: list[int] = []
+    i = 0
+    while i < n:
+        data.append((i * 7 + 3) & 255)
+        i = i + 1
+    key: list[int] = [1, 2, 3, 4]
+    for name in ["sha256", "sha512"]:
+        m = Hmac(name, key)
+        t0: float = time.monotonic()
+        k = 0
+        while k < 4:
+            m.update(data)
+            k = k + 1
+        d = m.digest()
+        t1: float = time.monotonic()
+        print("hmac-" + name + " long message: " + str(4 / (t1 - t0)) + " MB/s")
+        # many short messages under one key
+        small: list[int] = [9, 8, 7, 6, 5, 4, 3, 2]
+        t2: float = time.monotonic()
+        k = 0
+        while k < 20000:
+            d = m.mac(small)
+            k = k + 1
+        t3: float = time.monotonic()
+        print("hmac-" + name + " 8-byte messages: " + str(20000 / (t3 - t2)) + " MACs/s")
+    t4: float = time.monotonic()
+    dk = pbkdf2_hmac("sha256", [112, 97, 115, 115], [115, 97, 108, 116], 50000, 32)
+    t5: float = time.monotonic()
+    print("pbkdf2-hmac-sha256 50000 iterations: " + str(t5 - t4) + " s = " + str(50000 / (t5 - t4)) + " iterations/s")
+
+main()

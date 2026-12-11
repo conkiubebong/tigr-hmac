@@ -1,0 +1,45 @@
+﻿# PBKDF2 (RFC 8018 section 5.2) with HMAC as the pseudo-random function.
+#
+#   from pbkdf2 import pbkdf2_hmac
+#   key = pbkdf2_hmac("sha256", password, salt, 600000, 32)
+#
+# Speed in Tigr is the limit, see the README: pick iteration counts with that
+# in mind, and run it off the UI thread.
+
+from hmac import Hmac
+
+def pbkdf2_hmac(hash_name: str, password: list[int], salt: list[int], iterations: int, dklen: int) -> list[int]:
+    # iterations >= 1 and dklen >= 0, else ValueError.
+    if iterations < 1:
+        raise ValueError("pbkdf2: iterations must be at least 1")
+    if dklen < 0:
+        raise ValueError("pbkdf2: negative length")
+    mac = Hmac(hash_name, password)
+    hlen = mac.digest_size
+    out: list[int] = []
+    block = 1
+    while len(out) < dklen:
+        msg: list[int] = []
+        for b in salt:
+            msg.append(b)
+        msg.append((block >> 24) & 255)
+        msg.append((block >> 16) & 255)
+        msg.append((block >> 8) & 255)
+        msg.append(block & 255)
+        u = mac.mac(msg)
+        acc: list[int] = []
+        for b in u:
+            acc.append(b)
+        it = 1
+        while it < iterations:
+            u = mac.mac(u)
+            i = 0
+            while i < hlen:
+                acc[i] = acc[i] ^ u[i]
+                i = i + 1
+            it = it + 1
+        for b in acc:
+            if len(out) < dklen:
+                out.append(b)
+        block = block + 1
+    return out

@@ -1,0 +1,103 @@
+# HMAC (RFC 2104 / FIPS 198-1) over any hash of `sha2` (tigr-sha256).
+#
+#   from hmac import hmac_sha256, Hmac
+#   tag = hmac_sha256(key, message)            # list of 32 bytes
+#   m = Hmac("sha512", key); m.update(a); m.update(b); m.digest()
+#
+# Keys and data are list[int] of bytes 0..255. The keyed inner and outer hash
+# states are computed once, so each extra MAC under the same key costs only
+# the compressions of its own data (this is what makes PBKDF2 affordable).
+
+from sha2 import Hasher, new_hasher, bytes_to_hex
+from subtle import ct_eq_bytes
+
+class Hmac:
+    base_inner: Hasher
+    base_outer: Hasher
+    work: Hasher
+    block_size: int
+    digest_size: int
+
+    def __init__(self, hash_name: str, key: list[int]) -> None:
+        proto = new_hasher(hash_name)
+        bs = proto.block_size
+        k: list[int] = []
+        if len(key) > bs:
+            proto.update(key)
+            k = proto.finalize()
+            proto.reset()
+        else:
+            for b in key:
+                k.append(b)
+        while len(k) < bs:
+            k.append(0)
+        ipad: list[int] = []
+        opad: list[int] = []
+        for b in k:
+            ipad.append(b ^ 0x36)
+            opad.append(b ^ 0x5c)
+        self.base_inner = new_hasher(hash_name)
+        self.base_inner.update(ipad)
+        self.base_outer = new_hasher(hash_name)
+        self.base_outer.update(opad)
+        self.work = self.base_inner.copy()
+        self.block_size = bs
+        self.digest_size = proto.digest_size
+        i = 0
+        while i < bs:
+            k[i] = 0
+            ipad[i] = 0
+            opad[i] = 0
+            i = i + 1
+
+    def update(self, data: list[int]) -> None:
+        self.work.update(data)
+
+    def update_range(self, data: list[int], start: int, end: int) -> None:
+        self.work.update_range(data, start, end)
+
+    # The tag of everything absorbed so far; the state is left unchanged.
+    def digest(self) -> list[int]:
+        w = self.work.copy()
+        inner = w.finalize()
+        o = self.base_outer.copy()
+        o.update(inner)
+        return o.finalize()
+
+    def hexdigest(self) -> str:
+        return bytes_to_hex(self.digest())
+
+    def reset(self) -> None:
+        self.work = self.base_inner.copy()
+
+    # The tag of `data` under this key, independent of the running state.
+    def mac(self, data: list[int]) -> list[int]:
+        w = self.base_inner.copy()
+        w.update(data)
+        inner = w.finalize()
+        o = self.base_outer.copy()
+        o.update(inner)
+        return o.finalize()
+
+    # Constant-time check of a received tag against the running state.
+    def verify(self, tag: list[int]) -> bool:
+        return ct_eq_bytes(self.digest(), tag)
+
+def hmac(hash_name: str, key: list[int], data: list[int]) -> list[int]:
+    m = Hmac(hash_name, key)
+    return m.mac(data)
+
+def hmac_verify(hash_name: str, key: list[int], data: list[int], tag: list[int]) -> bool:
+    return ct_eq_bytes(hmac(hash_name, key, data), tag)
+
+def hmac_sha224(key: list[int], data: list[int]) -> list[int]:
+    return hmac("sha224", key, data)
+
+def hmac_sha256(key: list[int], data: list[int]) -> list[int]:
+    return hmac("sha256", key, data)
+
+def hmac_sha384(key: list[int], data: list[int]) -> list[int]:
+    return hmac("sha384", key, data)
+
+def hmac_sha512(key: list[int], data: list[int]) -> list[int]:
+    return hmac("sha512", key, data)
