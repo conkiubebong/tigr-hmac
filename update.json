@@ -13,7 +13,9 @@
     }
   },
   "imports": [
-    "hmac"
+    "hmac",
+    "hkdf",
+    "pbkdf2"
   ],
   "verified_targets": [
     "windows-x64",
