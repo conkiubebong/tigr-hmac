@@ -1,5 +1,5 @@
 ﻿# Throughput of HMAC-SHA256/512 and PBKDF2-HMAC-SHA256.
-#   daomai build benchmarks/bench_mac.tg --path . --path ../tigr-sha256 --release -o bench.exe
+#   daomai build tests/benchmarks/bench_mac.tg --path . --path ../tigr-sha256 --release -o bench.exe
 import time
 from hmac import Hmac
 from pbkdf2 import pbkdf2_hmac
