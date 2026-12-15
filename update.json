@@ -1,7 +1,7 @@
 {
   "name": "tigr_hmac",
   "description": "HMAC, HKDF and PBKDF2 message authentication and key derivation for Tigr.",
-  "latest": "v0.1.0",
+  "latest": "v0.2.0",
   "versions": {
     "v0.1.0": {
       "url": "https://github.com/conkiubebong/tigr-hmac/releases/download/v0.1.0/tigr-hmac-v0.1.0.zip",
@@ -9,6 +9,14 @@
       "date": "2026-12-12",
       "dependencies": {
         "tigr-sha256": "v0.2.1"
+      }
+    },
+    "v0.2.0": {
+      "url": "https://github.com/conkiubebong/tigr_hmac/releases/download/v0.2.0/tigr_hmac-v0.2.0.zip",
+      "sha256": "3adaf0d391aae40736bebd995c69ded84eaf0486d6a9d4c1254e60869b15d17e",
+      "date": "2026-12-15",
+      "dependencies": {
+        "tigr_sha256": "v0.4.0"
       }
     }
   },
@@ -18,7 +26,6 @@
     "pbkdf2"
   ],
   "verified_targets": [
-    "windows-x64",
-    "linux-x64"
+    "windows-x64"
   ]
 }
