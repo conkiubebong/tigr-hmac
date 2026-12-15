@@ -1,4 +1,4 @@
-# HMAC (RFC 2104 / FIPS 198-1) over any hash of `sha2` (tigr-sha256).
+# HMAC (RFC 2104 / FIPS 198-1) over any hash of `sha2` (tigr_sha256).
 #
 #   from hmac import hmac_sha256, Hmac
 #   tag = hmac_sha256(key, message)            # list of 32 bytes

@@ -1,6 +1,10 @@
 {
   "name": "tigr_hmac",
   "description": "HMAC, HKDF and PBKDF2 message authentication and key derivation for Tigr.",
+  "summary": "HMAC, HKDF and PBKDF2 message authentication and key derivation over the SHA-2 family from tigr_sha256.",
+  "domain": "crypto",
+  "use_when": "Compute or verify HMAC tags or derive keys with HKDF or PBKDF2; for memory-hard password hashing use tigr_argon2.",
+  "keywords": ["hmac", "hkdf", "pbkdf2", "mac", "key derivation", "sha256", "sha512"],
   "latest": "v0.2.0",
   "versions": {
     "v0.1.0": {
