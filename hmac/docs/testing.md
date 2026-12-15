@@ -8,7 +8,7 @@ From the repository root:
 powershell -NoProfile -ExecutionPolicy Bypass -File tests/run_tests.ps1
 ```
 
-It needs `daomai` and a `tigr-sha256` checkout (v0.2.1 or newer) beside this one; `-Daomai` and `-Sha256Dir` override the defaults. The runner builds `tests/test_hmac.tg` natively (the interpreter takes minutes) and runs it.
+It needs `daomai` and a `tigr_sha256` checkout (v0.2.1 or newer) beside this one; `-Daomai` and `-Sha256Dir` override the defaults. The runner builds `tests/test_hmac.tg` natively (the interpreter takes minutes) and runs it.
 
 ## Coverage
 

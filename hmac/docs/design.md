@@ -9,4 +9,4 @@
 
 ## Constant time
 
-Verification uses `subtle.ct_eq_bytes` (no early exit, length public). The HMAC data path has no secret-dependent branches or table indexes; the hash underneath is the same. As in `tigr-sha256`: no hardware timing measurement was made, and Tigr guarantees nothing about the generated code.
+Verification uses `subtle.ct_eq_bytes` (no early exit, length public). The HMAC data path has no secret-dependent branches or table indexes; the hash underneath is the same. As in `tigr_sha256`: no hardware timing measurement was made, and Tigr guarantees nothing about the generated code.

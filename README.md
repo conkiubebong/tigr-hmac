@@ -1,14 +1,14 @@
-﻿# tigr-hmac
+﻿# tigr_hmac
 
-Message authentication and key derivation for Tigr: HMAC, HKDF and PBKDF2 over the SHA-2 family of `tigr-sha256` (SHA-224, SHA-256, SHA-384, SHA-512 and the SHA-512/t variants). Tested on Windows x64 and Linux x64.
+Message authentication and key derivation for Tigr: HMAC, HKDF and PBKDF2 over the SHA-2 family of `tigr_sha256` (SHA-224, SHA-256, SHA-384, SHA-512 and the SHA-512/t variants). Tested on Windows x64 and Linux x64.
 
 ## Install
 
 ```
-daomai install tigr-hmac
+daomai install tigr_hmac
 ```
 
-It depends on `tigr-sha256` v0.2.1 (`sha2`, `subtle`). If your DaoMai does not install dependencies, run `daomai install tigr-sha256` first.
+It depends on `tigr_sha256` v0.2.1 (`sha2`, `subtle`). If your DaoMai does not install dependencies, run `daomai install tigr_sha256` first.
 
 ## Quick start
 

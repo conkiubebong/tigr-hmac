@@ -1,9 +1,9 @@
 ﻿# Module map
 
-**tigr-hmac**: HMAC, HKDF and PBKDF2.
+**tigr_hmac**: HMAC, HKDF and PBKDF2.
 
-- Distribution: `tigr-hmac`. Import names: `hmac`, `hkdf`, `pbkdf2`.
-- Dependency: `tigr-sha256` v0.2.1 (`sha2`: `Hasher`, `new_hasher`, `bytes_to_hex`; `subtle`: `ct_eq_bytes`).
+- Distribution: `tigr_hmac`. Import names: `hmac`, `hkdf`, `pbkdf2`.
+- Dependency: `tigr_sha256` v0.2.1 (`sha2`: `Hasher`, `new_hasher`, `bytes_to_hex`; `subtle`: `ct_eq_bytes`).
 
 ## Capabilities
 
@@ -21,7 +21,7 @@
 
 ## Dependencies
 
-- `tigr-sha256`: `sha2` (hmac/__init__.tg, hkdf.tg), `subtle` (hmac/__init__.tg).
+- `tigr_sha256`: `sha2` (hmac/__init__.tg, hkdf.tg), `subtle` (hmac/__init__.tg).
 
 ## Documentation, tests and benchmarks
 

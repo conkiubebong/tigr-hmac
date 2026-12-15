@@ -1,5 +1,5 @@
 {
-  "name": "tigr-hmac",
+  "name": "tigr_hmac",
   "description": "HMAC, HKDF and PBKDF2 message authentication and key derivation for Tigr.",
   "latest": "v0.1.0",
   "versions": {
